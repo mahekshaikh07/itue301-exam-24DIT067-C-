@@ -2,12 +2,9 @@ const Parcel = require('../models/Parcel');
 const Hub = require('../models/Hub');
 const Customer = require('../models/Customer');
 const parcelEvents = require('../events/parcelEvents');
+const calculateCharge = require('../utils/charge');
 
 const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
-
-// same formula as the frontend estimate
-const calcCharge = (weightKg, serviceType) =>
-  Math.round((50 + 20 * weightKg) * (serviceType === 'express' ? 1.5 : 1));
 
 const makeTrackingId = () => 'SP' + Date.now() + Math.floor(100 + Math.random() * 900);
 
@@ -28,18 +25,23 @@ exports.createParcel = async (req, res, next) => {
       destinationCity,
       weightKg: Number(weightKg),
       serviceType,
-      charge: calcCharge(Number(weightKg), serviceType), // client charge is ignored
+      charge: calculateCharge(Number(weightKg), serviceType),
     });
 
     // send response first, notification runs in background
     res.status(201).json({ success: true, data: parcel });
 
-    const customer = await Customer.findById(req.user.id);
-    parcelEvents.emit('parcel-booked', {
-      trackingId: parcel.trackingId,
-      destinationCity: parcel.destinationCity,
-      email: customer ? customer.email : 'unknown',
-    });
+    // response already sent: never call next(err) from here
+    try {
+      const customer = await Customer.findById(req.user.id);
+      parcelEvents.emit('parcel-booked', {
+        trackingId: parcel.trackingId,
+        destinationCity: parcel.destinationCity,
+        email: customer ? customer.email : 'unknown',
+      });
+    } catch (e) {
+      console.error('[NOTIFY] could not emit event:', e.message);
+    }
   } catch (err) { next(err); }
 };
 
@@ -47,6 +49,16 @@ exports.createParcel = async (req, res, next) => {
 exports.getMyParcels = async (req, res, next) => {
   try {
     const parcels = await Parcel.find({ customerId: req.user.id })
+      .populate('originHubId', 'name city')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: parcels });
+  } catch (err) { next(err); }
+};
+
+// GET /api/v1/parcels  (agent/admin): all parcels, newest first
+exports.getAllParcels = async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
       .populate('originHubId', 'name city')
       .sort({ createdAt: -1 });
     res.json({ success: true, data: parcels });
@@ -79,16 +91,18 @@ exports.updateStatus = async (req, res, next) => {
     if (!parcel) return res.status(404).json({ success: false, message: 'Parcel not found' });
 
     const currentIndex = FLOW.indexOf(parcel.status);
-    const newIndex = FLOW.indexOf(req.body.status);
+    // body.status is optional: with no body the parcel moves to the next status
+    const target = req.body.status || FLOW[currentIndex + 1];
+    const newIndex = FLOW.indexOf(target);
 
     if (currentIndex === -1 || newIndex !== currentIndex + 1) {
       return res.status(400).json({
         success: false,
-        message: `Invalid move from ${parcel.status} to ${req.body.status}`,
+        message: `Invalid move from ${parcel.status} to ${target}`,
       });
     }
 
-    parcel.status = req.body.status;
+    parcel.status = target;
     await parcel.save();
     res.json({ success: true, data: parcel });
   } catch (err) { next(err); }

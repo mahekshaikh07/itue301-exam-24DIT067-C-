@@ -4,6 +4,6 @@ const authorize = require('../middleware/authorize');
 const { getHubs, updateHub } = require('../controllers/hubController');
 
 router.get('/', getHubs);
-router.patch('/:id', authGuard, authorize('agent'), updateHub);
+router.patch('/:id', authGuard, authorize('agent', 'admin'), updateHub);
 
 module.exports = router;

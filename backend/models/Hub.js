@@ -14,4 +14,4 @@ const hubSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('Hub', hubSchema);
+module.exports = mongoose.model('Hub', hubSchema, 'hubs');

@@ -29,7 +29,7 @@ export default function LoginPage() {
       const res = await api.post('/auth/login', { email, password });
       const { token, customer } = res.data.data;
       login(customer, token);
-      navigate(customer.role === 'agent' ? '/agent' : '/my-parcels');
+      navigate(customer.role === 'customer' ? '/my-parcels' : '/agent');
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong');
     }
@@ -41,19 +41,19 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit}>
         {isRegister && (
           <>
-            <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <input placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input placeholder="Name" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <input placeholder="Phone" aria-label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} required />
           </>
         )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="password" placeholder="Password" aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <button type="submit">{isRegister ? 'Register' : 'Login'}</button>
       </form>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {message && <p style={{ color: 'green' }}>{message}</p>}
+      {error && <p className="form-message error">{error}</p>}
+      {message && <p className="form-message success">{message}</p>}
 
-      <button onClick={() => setIsRegister(!isRegister)}>
+      <button className="auth-toggle" onClick={() => setIsRegister(!isRegister)}>
         {isRegister ? 'Have an account? Login' : 'New user? Register'}
       </button>
     </div>

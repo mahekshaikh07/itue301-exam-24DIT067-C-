@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
+import calculateCharge from '../utils/charge';
 
 export default function BookParcelPage() {
   const { token } = useAuth();
@@ -22,7 +23,7 @@ export default function BookParcelPage() {
 
   // Derived value: calculated during render, NOT stored in state
   const w = Number(weightKg) || 0;
-  const estimate = w > 0 ? Math.round((50 + 20 * w) * (serviceType === 'express' ? 1.5 : 1)) : 0;
+  const estimate = w > 0 ? calculateCharge(w, serviceType) : 0;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -46,10 +47,10 @@ export default function BookParcelPage() {
     <div className="container">
       <h2>Book a Parcel</h2>
       <form onSubmit={handleSubmit}>
-        <select value={originHubId} onChange={(e) => setOriginHubId(e.target.value)}>
+        <select value={originHubId} required onChange={(e) => setOriginHubId(e.target.value)}>
           <option value="">Select origin hub</option>
           {hubs.map((h) => (
-            <option key={h._id} value={h._id}>
+            <option key={h._id} value={h._id} disabled={!h.isOperational}>
               {h.name} ({h.city}){!h.isOperational && ' - closed'}
             </option>
           ))}
@@ -63,12 +64,12 @@ export default function BookParcelPage() {
           <option value="express">Express</option>
         </select>
 
-        <p><strong>Estimated charge: ₹{estimate}</strong></p>
+        <p className="estimate"><strong>Estimated charge: ₹{estimate}</strong></p>
         <button type="submit">Book Parcel</button>
       </form>
 
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+      {message && <p className="form-message success">{message}</p>}
+      {error && <p className="form-message error">{error}</p>}
     </div>
   );
 }

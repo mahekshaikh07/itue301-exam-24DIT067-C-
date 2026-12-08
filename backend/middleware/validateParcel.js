@@ -1,12 +1,24 @@
+const mongoose = require('mongoose');
+
 module.exports = (req, res, next) => {
-  const { destinationCity, weightKg, serviceType } = req.body;
+  const { originHubId, destinationCity, weightKg, serviceType } = req.body;
   const errors = [];
 
-  if (!destinationCity || !String(destinationCity).trim()) {
+  if (!mongoose.isObjectIdOrHexString(originHubId)) {
+    errors.push('originHubId must be a valid hub ID');
+  }
+  if (typeof destinationCity !== 'string' || !destinationCity.trim()) {
     errors.push('destinationCity is required');
   }
-  if (weightKg === undefined || weightKg === '' || isNaN(Number(weightKg))) {
-    errors.push('weightKg must be a number');
+  const numericWeight = Number(weightKg);
+  if (
+    (typeof weightKg !== 'number' && typeof weightKg !== 'string') ||
+    String(weightKg).trim() === '' ||
+    !Number.isFinite(numericWeight) ||
+    numericWeight < 0.1 ||
+    numericWeight > 30
+  ) {
+    errors.push('weightKg must be a number between 0.1 and 30');
   }
   if (serviceType !== undefined && !['standard', 'express'].includes(serviceType)) {
     errors.push('serviceType must be standard or express');

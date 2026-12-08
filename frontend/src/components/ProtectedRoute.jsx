@@ -5,8 +5,9 @@ import { useAuth } from '../context/AuthContext';
 export default function ProtectedRoute({ children, role }) {
   const { token, role: userRole } = useAuth();
 
-  if (!token) return <Navigate to="/" replace />;            // not logged in
-  if (role && userRole !== role) return <Navigate to="/my-parcels" replace />; // wrong role
+  if (!token) return <Navigate to="/" replace />;
+  const allowedRoles = Array.isArray(role) ? role : [role];
+  if (role && !allowedRoles.includes(userRole)) return <Navigate to="/my-parcels" replace />;
 
   return children;
 }

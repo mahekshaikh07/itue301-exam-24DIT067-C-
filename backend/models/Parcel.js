@@ -13,7 +13,7 @@ const parcelSchema = new mongoose.Schema(
       max: [30, 'Weight cannot be more than 30 kg'],
     },
     serviceType: { type: String, enum: ['standard', 'express'], default: 'standard' },
-    charge: { type: Number, min: 0 },
+    charge: { type: Number, required: true, min: 0 },
     status: {
       type: String,
       enum: ['booked', 'in-transit', 'out-for-delivery', 'delivered', 'cancelled'],
@@ -26,4 +26,4 @@ const parcelSchema = new mongoose.Schema(
 // Compound index: fast "my parcels, newest first" query
 parcelSchema.index({ customerId: 1, createdAt: -1 });
 
-module.exports = mongoose.model('Parcel', parcelSchema);
+module.exports = mongoose.model('Parcel', parcelSchema, 'parcels');

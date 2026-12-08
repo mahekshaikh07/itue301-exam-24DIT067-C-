@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -20,12 +20,12 @@ export function AuthProvider({ children }) {
     );
   }
 
-  function logout() {
+  const logout = useCallback(() => {
     setCustomer(null);
     setToken(null);
     setRole(null);
     localStorage.removeItem('auth');
-  }
+  }, []);
 
   return (
     <AuthContext.Provider value={{ customer, token, role, login, logout }}>
